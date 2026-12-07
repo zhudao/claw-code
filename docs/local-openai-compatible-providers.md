@@ -378,6 +378,56 @@ curl -sS "https://api.trustedrouter.com/v1/models" \
 
 See the [TrustedRouter docs](https://trustedrouter.com/docs) for keys and account setup.
 
+## Impact Relay
+
+[Impact Relay](https://impact-relay.com) is a pay-per-token OpenAI-compatible gateway with one key and one prepaid balance for GPT, Claude, Gemini, Grok and other models. Set `OPENAI_BASE_URL` to `https://api.impact-relay.com/v1` and `OPENAI_API_KEY` to your Impact Relay key (`sk-imp-...`).
+
+```bash
+export IMPACT_RELAY_API_KEY="sk-imp-..."
+export OPENAI_BASE_URL="https://api.impact-relay.com/v1"
+export OPENAI_API_KEY="$IMPACT_RELAY_API_KEY"
+claw --model "local/deepseek-v4.1-flash-free" prompt "Reply exactly HELLO_WORLD_123"
+```
+
+Impact Relay ids are bare names without a vendor prefix (`gpt-6.2-sol`, `claude-sonnet-5-5`, `grok-4.7`, `deepseek-v4.1-flash-free`). Put `local/` in front of every one: the hatch selects the OpenAI-compatible transport and is removed, so the id goes out unchanged. Without it, a bare `claude-` id picks the native Anthropic route, a bare `grok-` id goes to xAI, and a bare `kimi-` id goes to DashScope.
+
+Claw asks for up to 64,000 output tokens on these routes. Impact Relay does not reject that on a model with a smaller output limit (for example `deepseek-v4.1-flash-free`, 32,000); the answer is simply bounded by the model's limit, listed as `max_output_tokens` in the catalog below. Ids that end in `-free` are priced at zero.
+
+The public model list does not need a key:
+
+```bash
+curl -sS "https://api.impact-relay.com/v1/models" \
+  | jq -r '.data[] | "\(.id)\t\(.context_length)\t\(.max_output_tokens)"'
+```
+
+See the [Impact Relay docs](https://impact-relay.com/docs) for keys and account setup.
+
+## Infer
+
+[Infer](https://infer.flow7.org) is a prepaid OpenAI-compatible API for GPT, Claude, Gemini, Grok and other models, with up to four routes per model. Set `OPENAI_BASE_URL` to `https://infer.flow7.org/v1` and `OPENAI_API_KEY` to your Infer key.
+
+```bash
+export INFER_API_KEY="your-infer-api-key"
+export OPENAI_BASE_URL="https://infer.flow7.org/v1"
+export OPENAI_API_KEY="$INFER_API_KEY"
+claw --model "local/infer/gpt-6.2-sol:low-cost" prompt "Reply exactly HELLO_WORLD_123"
+```
+
+Infer ids are `infer/<model>:<route>` (`infer/gpt-6.2-sol:low-cost`, `infer/claude-sonnet-5-5:low-cost`, `infer/grok-4.7:low-cost`). The suffix picks the route: `:low-cost`, `:balanced`, `:stable` or `:official` (see the [routes table](https://infer.flow7.org/docs)). Put `local/` in front of every id: the hatch selects the OpenAI-compatible transport and is removed, so the catalog id goes out unchanged, `infer/` prefix included.
+
+Claw asks for up to 64,000 output tokens on these routes, or 32,000 when the id contains `opus`. The three ids above allow 128,000 or more. Each model's limit is the last column of the catalog command below.
+
+Claw sends no reasoning setting unless you pass `--reasoning-effort`. It does not send Infer's `reasoning_details` record back after a tool call, so tool sessions with reasoning turned on were not checked.
+
+The public catalog does not need a key:
+
+```bash
+curl -sS "https://infer.flow7.org/api/public/catalog" \
+  | jq -r '.models[] | select(.kind | endswith("generation") | not) | .runtime as $r | .tiers[] | select(.available) | "\(.selector)\t\($r.max_context_tokens)\t\($r.max_output_tokens)"'
+```
+
+See the [Infer docs](https://infer.flow7.org/docs) for keys and account setup.
+
 ## Local skills install from disk
 
 Skills are discovered from Claw skill roots such as `.claw/skills/` in a workspace and `~/.claw/skills/` for user-level installs. Legacy `.codex/skills/` roots may also be scanned for compatibility, but new local Claw projects should prefer `.claw/skills/`.

@@ -450,6 +450,53 @@ curl -sS "https://api.topxai.xyz/api/pricing" \
 
 `GET /v1/models` with your key lists the ids that key can call. See the [TopxAI API key guide](https://api.topxai.xyz/docs/create-an-api-key-and-choose-a-route) for keys and [pricing](https://api.topxai.xyz/pricing) for prices.
 
+## bf16.ai
+
+[bf16.ai](https://bf16.ai) provides an OpenAI-compatible API at `https://api.bf16.ai/v1` (plus an Anthropic Messages endpoint at `https://api.bf16.ai` without `/v1`) for 1M-context uncensored open-weight models and smart-router aliases, billed pay-per-token in USD from prepaid credit. Set `OPENAI_BASE_URL` to `https://api.bf16.ai/v1` and `OPENAI_API_KEY` to your bf16.ai key (`sk-bf16-v1-...`).
+
+```bash
+export BF16_API_KEY="sk-bf16-v1-..."
+export OPENAI_BASE_URL="https://api.bf16.ai/v1"
+export OPENAI_API_KEY="$BF16_API_KEY"
+claw --model "local/deepseek/deepseek-v4.1-flash-uncensored" prompt "Reply exactly HELLO_WORLD_123"
+```
+
+bf16.ai model ids are slash-prefixed (`deepseek/deepseek-v4.1-flash-uncensored`, `deepseek/deepseek-v4.1-flash-uncensored-fast`, `zai-org/glm-5.3-uncensored`, `zai-org/glm-5.3-flash-uncensored`, `moonshotai/kimi-k3.1-pro-uncensored`, `qwen/qwen4-35b-a3b-uncensored`, `bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw`), along with smart-router aliases (`bf16/auto`, `bf16/auto:fast`, `bf16/auto:coding`, `bf16/auto:reasoning`). Put `local/` in front of every id: the hatch selects the OpenAI-compatible transport and is removed, so the exact catalog id goes out unchanged.
+
+Claw asks for up to 64,000 output tokens on these routes. Every model and router alias in the bf16.ai catalog has a 1,048,576-token context window and an output limit of at least 65,536 tokens (`65,536` for `bf16/auto*` and `bf16/deepseek-v4.1-flash-1017-exl3-2.5bpw`, `130,000` for `deepseek/deepseek-v4.1-flash-uncensored*`, and `131,072` for `zai-org/*`, `moonshotai/*`, and `qwen/*`).
+
+The public model list does not need a key:
+
+```bash
+curl -sS "https://api.bf16.ai/v1/models" \
+  | jq -r '.data[] | "\(.id)\t\(.context_length)\t\(.max_output_tokens)"'
+```
+
+See the [bf16.ai docs](https://bf16.ai/docs) for setup details, [API Keys](https://bf16.ai/dashboard/keys) to create a key, and [pricing](https://bf16.ai/pricing) for per-model rates.
+
+## Lunomi
+
+[Lunomi](https://lunomi.io) provides an OpenAI-compatible API at `https://api.lunomi.io/v1` (plus an Anthropic Messages endpoint at `https://api.lunomi.io` without `/v1`) for 1M-context uncensored open-weight models (`deepseek-v4.1-flash-uncensored`, `deepseek-v4.1-flash-uncensored-nothink`, `qwen4-35b-a3b-uncensored`, and `qwen4-35b-a3b-uncensored-nothink`), billed pay-per-token in USD from prepaid credit. Set `OPENAI_BASE_URL` to `https://api.lunomi.io/v1` and `OPENAI_API_KEY` to your Lunomi key.
+
+```bash
+export LUNOMI_API_KEY="your-lunomi-api-key"
+export OPENAI_BASE_URL="https://api.lunomi.io/v1"
+export OPENAI_API_KEY="$LUNOMI_API_KEY"
+claw --model "local/deepseek-v4.1-flash-uncensored" prompt "Reply exactly HELLO_WORLD_123"
+```
+
+Lunomi model ids are bare names without a vendor prefix (`deepseek-v4.1-flash-uncensored`, `deepseek-v4.1-flash-uncensored-nothink`, `qwen4-35b-a3b-uncensored`, `qwen4-35b-a3b-uncensored-nothink`). Put `local/` in front of every id: the hatch selects the OpenAI-compatible transport and is removed, so the exact id goes out unchanged (without `local/`, Claw rejects bare hosted ids such as `qwen4-35b-a3b-uncensored` that have no `provider/` prefix and no dot or colon tag).
+
+All four models support a 1,048,576-token context window and up to 32,768 output tokens. `GET /v1/models` requires your API key and lists the available model ids:
+
+```bash
+curl -sS "https://api.lunomi.io/v1/models" \
+  -H "Authorization: Bearer $LUNOMI_API_KEY" \
+  | jq -r '.data[].id'
+```
+
+See the [Lunomi docs](https://lunomi.io/docs) for setup details, [API Keys](https://lunomi.io/keys) to create a key, and [pricing](https://lunomi.io/pricing) for per-model rates.
+
 ## Local skills install from disk
 
 Skills are discovered from Claw skill roots such as `.claw/skills/` in a workspace and `~/.claw/skills/` for user-level installs. Legacy `.codex/skills/` roots may also be scanned for compatibility, but new local Claw projects should prefer `.claw/skills/`.
